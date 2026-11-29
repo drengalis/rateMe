@@ -3,6 +3,7 @@
 ## Notes: Rate the players you group with and see how other players have rated them.
 ## Author: Rate Me! Community
 ## Version: 1.1.0
+## IconTexture: Interface\AddOns\RateMe\Media\StarFull
 ## Dependencies: RateMeData, RateMeCommunication
 
 Core.lua

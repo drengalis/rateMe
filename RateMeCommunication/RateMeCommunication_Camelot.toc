@@ -3,6 +3,7 @@
 ## Notes: Shares ratings with other Rate Me! users. Required by Rate Me!.
 ## Author: Rate Me! Community
 ## Version: 1.1.0
+## IconTexture: Interface\AddOns\RateMe\Media\StarFull
 ## Dependencies: RateMeData
 
 Store.lua

@@ -3,6 +3,7 @@
 ## Notes: Saves your Rate Me! ratings and settings. Required by Rate Me!.
 ## Author: Rate Me! Community
 ## Version: 1.1.0
+## IconTexture: Interface\AddOns\RateMe\Media\StarFull
 ## SavedVariables: RateMeDB
 
 Store.lua
