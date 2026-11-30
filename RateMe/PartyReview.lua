@@ -1,6 +1,10 @@
 -- Rate Me! version 1: optional post-party rating form.
 -- Retain trusted identities during the party: partyN unit tokens disappear on leave.
 local _, A = ...
+-- Battleground pause (see A:PausedInBattleground in Core.lua); false when unavailable.
+local function pausedInBattleground()
+    return A.PausedInBattleground ~= nil and A:PausedInBattleground() or false
+end
 local MAX_ENCOUNTERED = 40
 
 local function partyState()
@@ -48,6 +52,8 @@ end
 -- last seen in it.
 function A:CaptureSessionGroupmates()
     if not (self.db and type(self.db.grouped) == "table") then return end
+    -- Battleground raids are not recorded while automatic features are off there.
+    if pausedInBattleground() then return end
     local grouped = self.db.grouped
     local units = {}
     if IsInRaid and IsInRaid() then
@@ -115,7 +121,7 @@ function A:OnPartyReviewRosterChange()
         local members = copyMembers(self.partySession)
         self.lastPartyMembers = members
         self.partySession = nil
-        if #members > 0 and self.db.settings.partyReviewPrompt then
+        if #members > 0 and self.db.settings.partyReviewPrompt and not pausedInBattleground() then
             if InCombatLockdown and InCombatLockdown() then
                 self.pendingPartyReview = members
             else

@@ -1,4 +1,8 @@
 local _, A = ...
+-- Battleground pause (see A:PausedInBattleground in Core.lua); false when unavailable.
+local function pausedInBattleground()
+    return A.PausedInBattleground ~= nil and A:PausedInBattleground() or false
+end
 
 function A:RefreshTooltip(guid)
     local tooltip = GameTooltip
@@ -19,6 +23,7 @@ end
 
 function A:AddTooltip(tooltip)
     if not tooltip or not tooltip.IsForbidden or tooltip:IsForbidden() then return end
+    if pausedInBattleground() then return end
     local unit
     if TooltipUtil and TooltipUtil.GetDisplayedUnit then
         local _, token = TooltipUtil.GetDisplayedUnit(tooltip)

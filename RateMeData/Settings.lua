@@ -46,6 +46,8 @@ function A:ApplyDefaultSettings()
     if type(settings.confirmRemoveRating) ~= "boolean" then settings.confirmRemoveRating = true end
     -- Show a multi-player rating form after leaving a non-raid party.
     if type(settings.partyReviewPrompt) ~= "boolean" then settings.partyReviewPrompt = true end
+    -- Pause automatic features while in a battleground (off by default).
+    if type(settings.pauseInBattlegrounds) ~= "boolean" then settings.pauseInBattlegrounds = false end
     -- Source preferences are independent for alerts and visual highlights.
     -- Community is the default source; personal rating checks are opt-in.
     if type(settings.lowRatingPersonal) ~= "boolean" then settings.lowRatingPersonal = false end

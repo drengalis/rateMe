@@ -93,6 +93,7 @@ All Rate Me! windows can be moved and resized, and they remember their position 
 - **Group Rating Alerts:** warn when a low-rated player joins your group. Choose whether to check your own ratings, community ratings or both, and the rating that triggers a warning.
 - **Player Rating Highlights:** turn on frame glows, nameplate stars and chat stars, and choose whether they use your own ratings, community ratings or both. Gold means 4.0 or higher and red means below 2.0.
 - **Post-Party Ratings:** open the party window when you leave a party.
+- **Battlegrounds:** turn off Rate Me!'s automatic features while you're in a battleground: no glows, stars, tooltip ratings, group alerts or party window, and battleground players aren't added to Recent Players. You can still open Rate Me! with `/rateme` and rate players yourself. Off by default.
 - **Minimap Button:** show or hide the minimap star. Drag it to move it.
 - **Communication:**
   - Share your new, changed and removed ratings with other users.

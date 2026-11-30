@@ -1,5 +1,9 @@
 -- Group join alerts. All scores are derived from directly received reviewer votes.
 local _, A = ...
+-- Battleground pause (see A:PausedInBattleground in Core.lua); false when unavailable.
+local function pausedInBattleground()
+    return A.PausedInBattleground ~= nil and A:PausedInBattleground() or false
+end
 
 local function getGroupTargets(self)
     local targets = {}
@@ -29,7 +33,7 @@ function A:WantsCommunityAlerts()
 end
 
 function A:WarnForLowRating(target)
-    if not self.db or not self.db.settings.lowRatingAlerts then return false end
+    if not self.db or not self.db.settings.lowRatingAlerts or pausedInBattleground() then return false end
     if not target or not self.groupMembers or not self.groupMembers[target.guid] then return false end
     if self.groupWarned[target.guid] then return false end
 
@@ -85,7 +89,7 @@ function A:ScanGroup()
 end
 
 function A:ProcessGroupLookups()
-    if not self:WantsCommunityAlerts() then return end
+    if not self:WantsCommunityAlerts() or pausedInBattleground() then return end
     if not self.groupPending or not self.groupMembers then return end
     if self:ActiveQueries() >= self.MAX_PENDING then return end
 

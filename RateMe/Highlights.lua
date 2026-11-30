@@ -3,6 +3,10 @@
 -- In parties/raids: glow around supported Blizzard unit frames.
 -- Never attempt to modify forbidden nameplates or protected frames in combat.
 local _, A = ...
+-- Battleground pause (see A:PausedInBattleground in Core.lua); false when unavailable.
+local function pausedInBattleground()
+    return A.PausedInBattleground ~= nil and A:PausedInBattleground() or false
+end
 
 local GOLD = {1.00, 0.72, 0.18}
 local RED  = {1.00, 0.19, 0.22}
@@ -68,7 +72,10 @@ local function usable(frame)
     return ok and allowed
 end
 
+-- Highlights stay off in dungeons and raids, and in battlegrounds when the
+-- player has turned automatic features off there.
 local function isPvEInstance()
+    if pausedInBattleground() then return true end
     if not IsInInstance then return false end
     local ok, inside, kind = pcall(IsInInstance)
     return ok and inside and (kind == "party" or kind == "raid")
@@ -437,7 +444,7 @@ end
 local function chatFilter(_, _, message, ...)
     if type(message) ~= "string" then return false end
     local settings = A.db and A.db.settings
-    if not settings or not settings.ratingHighlightsChat then return false end
+    if not settings or not settings.ratingHighlightsChat or pausedInBattleground() then return false end
     local guid = select(11, ...)
     if type(guid) ~= "string" or guid == A.myGuid then return false end
     local ok, score = pcall(A.IndicatorScore, A, guid)

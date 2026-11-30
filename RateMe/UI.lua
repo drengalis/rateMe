@@ -624,7 +624,7 @@ function A:CreateSettingsPanel()
     -- hard-coded 665/640 widths that left a large unused strip on the right.
     -- Match future size changes (including UI-scale changes) automatically.
     local p = CreateFrame("Frame", nil, scroll)
-    p:SetSize(699, 1624) -- eight responsive sections, including communication and reset
+    p:SetSize(699, 1752) -- nine responsive sections, including communication and reset
     scroll:SetScrollChild(p)
     scroll.content = p
     scroll:SetScript("OnSizeChanged", function(_, width)
@@ -781,7 +781,15 @@ function A:CreateSettingsPanel()
         "Dismiss with Escape. Reopen the last party with /rateme party.", 55, -84, 545)
     partyHint:SetTextColor(unpack(MUTED))
 
-    local minimap = section(990, 109, "Minimap Button")
+    local battlegrounds = section(990, 109, "Battlegrounds")
+    p.pauseInBattlegrounds, p.pauseInBattlegroundsRow, p.pauseInBattlegroundsLabel = checkbox(battlegrounds,
+        "pauseInBattlegrounds", "Turn off automatic features in battlegrounds", 19, 51,
+        function() A:OnHighlightSettingsChanged() end)
+    local bgHint = label(battlegrounds, "GameFontHighlightSmall",
+        "No stars, glows, alerts, tooltip ratings or party popup there. /rateme still works.", 55, -84, 545)
+    bgHint:SetTextColor(unpack(MUTED))
+
+    local minimap = section(1118, 109, "Minimap Button")
     p.minimapVisible, p.minimapVisibleRow, p.minimapVisibleLabel = checkbox(minimap,
         "minimapVisible", "Show the movable Rate Me! button on my minimap", 19, 51,
         function() A:SetMinimapVisible(A.db.settings.minimapVisible) end)
@@ -789,7 +797,7 @@ function A:CreateSettingsPanel()
         "Left-click: open     Left-drag: move     /rateme: always available", 55, -84, 545)
     miniHint:SetTextColor(unpack(MUTED))
 
-    local communication = section(1118, 267, "Communication")
+    local communication = section(1246, 267, "Communication")
     p.sendRatingBroadcasts = checkbox(communication, "sendRatingBroadcasts",
         "Announce my new, edited and removed ratings to other users", 19, 42,
         function() A:OnCommunicationSettingsChanged() end)
@@ -824,11 +832,11 @@ function A:CreateSettingsPanel()
     local networkHint = label(communication, "GameFontDisableSmall",
         "Peers may forward lookups. Broadcast reach depends on available game channels.", 55, -237, 580)
 
-    local diagnostics = section(1405, 90, "Diagnostics")
+    local diagnostics = section(1533, 90, "Diagnostics")
     p.debug, p.debugRow, p.debugLabel = checkbox(diagnostics,
         "debug", "Show rating and peer-to-peer activity in chat (debug)", 19, 51)
 
-    local reset = section(1515, 98, "Reset")
+    local reset = section(1643, 98, "Reset")
     p.resetDefaults = button(reset, "Reset to Default", 160, 26, 19, -46, function()
         A:ConfirmResetToDefaults()
     end)
@@ -846,6 +854,7 @@ function A:CreateSettingsPanel()
     for _, name in ipairs({"enabled", "alertPersonal", "alertCommunity", "threshold", "thresholdValue",
         "personalThreshold", "personalThresholdValue", "highlights", "highlightGlow", "highlightBadge",
         "highlightPersonal", "highlightCommunity", "highlightChat", "minimapVisible", "partyReviewPrompt",
+        "pauseInBattlegrounds",
         "allCharacters", "confirmRemoveRating", "lookupOnHover", "debug"}) do
         scroll[name] = p[name]
     end
@@ -917,6 +926,7 @@ function A:DrawSettings()
     p.highlightCommunity:SetChecked(settings.ratingHighlightsCommunity)
     p.minimapVisible:SetChecked(settings.minimapVisible)
     p.partyReviewPrompt:SetChecked(settings.partyReviewPrompt)
+    p.pauseInBattlegrounds:SetChecked(settings.pauseInBattlegrounds)
 
     local function dependent(control, row, caption, isEnabled)
         control:SetEnabled(isEnabled)

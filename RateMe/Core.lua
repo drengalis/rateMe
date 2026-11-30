@@ -8,6 +8,16 @@ A.STAR_FULL_TEXTURE = "Interface\\AddOns\\RateMe\\Media\\StarFull.tga"
 A.STAR_EMPTY_TEXTURE = "Interface\\AddOns\\RateMe\\Media\\StarEmpty.tga"
 A.STAR_HALF_TEXTURE = "Interface\\AddOns\\RateMe\\Media\\StarHalf.tga"
 
+-- True while "Turn off automatic features in battlegrounds" applies: the
+-- setting is on and the player is inside a battleground. Rating windows,
+-- /rateme and right-click Rate Me! keep working.
+function A:PausedInBattleground()
+    local settings = self.db and self.db.settings
+    if not settings or not settings.pauseInBattlegrounds or not IsInInstance then return false end
+    local ok, inside, kind = pcall(IsInInstance)
+    return ok and inside and kind == "pvp" or false
+end
+
 -- Colour for a rating number, including decimals: red at 1, orange at 2,
 -- yellow at 3, light green at 4 and green at 5, blending smoothly in between.
 local RATING_COLORS = {

@@ -36,6 +36,14 @@ local function stableHash(value)
     for i = 1, #value do h = (h * 33 + value:byte(i)) % 65521 end
     return h
 end
+-- Every Rate Me! user repeats a guild HELLO about this often. Nobody replies
+-- to guild HELLOs; hearing everyone's repeated HELLO is how guildmates find
+-- each other, at one guild message per user per interval.
+-- After a server restart many players log in together. The first repeat
+-- lands anywhere in the first interval, and each later gap varies by up
+-- to a minute either way, so those players never send in step.
+local GUILD_HELLO_INTERVAL = 300
+local GUILD_HELLO_JITTER = 120 -- +/- 60 seconds
 local function jitter(maximum)
     -- Desynchronize simultaneous joins and lookup waves across clients.
     return math.random() * maximum
@@ -240,16 +248,38 @@ function A:SelectQueryPeers(id, exclude, origin, maximum, used)
 end
 
 function A:Discovery()
+    -- The guild HELLO has its own one-minute limit and only counts once it
+    -- is actually sent, so a login before guild info has loaded can't use it up.
+    self:GuildHello()
     if self:Now() - (self.lastHello or -1000) < 90 then return end
-    self.lastHello = self:Now()
     if IsInGroup and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then
         self:QueueSend(self.payload:Hello(self.protocol), "INSTANCE_CHAT")
     elseif IsInRaid and IsInRaid() then
         self:QueueSend(self.payload:Hello(self.protocol), "RAID")
     elseif IsInGroup and IsInGroup() then
         self:QueueSend(self.payload:Hello(self.protocol), "PARTY")
+    else
+        return -- nothing sent: don't start the group cooldown
     end
-    if IsInGuild and IsInGuild() then self:QueueSend(self.payload:Hello(self.protocol), "GUILD") end
+    self.lastHello = self:Now()
+end
+
+function A:GuildHello()
+    if not (IsInGuild and IsInGuild()) then return end
+    -- Skip if a guild HELLO went out within the last minute.
+    if self:Now() - (self.lastGuildHello or -1000) < 60 then return end
+    if self:QueueSend(self.payload:Hello(self.protocol), "GUILD") then
+        self.lastGuildHello = self:Now()
+    end
+end
+
+function A:ScheduleGuildHello(first)
+    local delay = first and jitter(GUILD_HELLO_INTERVAL)
+        or GUILD_HELLO_INTERVAL - GUILD_HELLO_JITTER / 2 + jitter(GUILD_HELLO_JITTER)
+    C_Timer.After(delay, function()
+        self:GuildHello()
+        self:ScheduleGuildHello()
+    end)
 end
 
 function A:NewRequestID()
@@ -591,10 +621,10 @@ function A:OnMessage(prefix, message, channel, sender, logged)
         self:RememberPeer(canonical, "greeting")
         if not recently then
             self:SetPeerHello(canonical, self:Stamp())
-            -- Guild-wide discovery is receive-only for most recipients: otherwise
-            -- a guild HELLO causes a large simultaneous whisper-response burst.
+            -- Guild HELLOs get no reply: every user repeats one on a timer
+            -- (GuildHello), so guildmates learn of each other without a
+            -- whisper-response burst.
             local respond = channel ~= "GUILD"
-                or stableHash(canonical .. ":" .. (self.myName or "")) % 32 == 0
             if respond then
                 C_Timer.After(jitter(1.5), function()
                     self:QueueSend(self.payload:Ack(self.protocol), "WHISPER", canonical)
@@ -681,5 +711,6 @@ function A:InitializeNetwork()
     C_Timer.NewTicker(0.5, function() self:ProcessLookupQueue() end)
     C_Timer.NewTicker(15, function() self:PruneInbound(); self:PruneReviewTags(); self:PruneSharedLookups(); self:EnsureBroadcastChannel() end)
     C_Timer.After(3 + jitter(1.5), function() self:Discovery(); self:OnGroupRosterUpdate() end)
+    self:ScheduleGuildHello(true)
 end
 
