@@ -318,6 +318,11 @@ function A:PeerSummaryText()
     local text = string.format("%d known peers: %d friends/guild, %d proven, %d new (%d seen in the last hour).",
         counts[1] + counts[2] + counts[3], counts[1], counts[2], counts[3], online)
     if #trusted > 0 then text = text .. " Friends/guild: " .. table.concat(trusted, ", ") .. "." end
+    if self.PeerListCounts then
+        local lists = self:PeerListCounts()
+        text = text .. string.format(" By list: Guild %d, Group %d, Nearby %d, Other %d.",
+            lists.guild, lists.group, lists.nearby, lists.other)
+    end
     return text
 end
 

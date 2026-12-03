@@ -124,6 +124,9 @@ end
 -- upgraded peers. v1 clients understand these packets and ignore K/X safely.
 function Payload:Hello(protocol) return self:Legacy("H", {protocol}) end
 function Payload:Ack(protocol) return self:Legacy("A", {protocol}) end
+-- Y|protocol|faction: nearby-player hello sent over YELL. The faction lets
+-- receivers ignore players they could not whisper or share ratings with.
+function Payload:YellHello(protocol, faction) return self:Legacy("Y", {protocol, faction}) end
 function Payload:Introductions(names) return self:Legacy("P", {table.concat(names, ",")}) end
 function Payload:IntroductionNames(args)
     if not args or #args ~= 2 or #args[2] > 180 then return nil end
@@ -172,7 +175,7 @@ function Payload:Decode(message, sender)
             or #decodedLegacy > MAX_PACKET_BYTES then return nil end
         tag, canonical = decodedTag, decodedLegacy
     end
-    local argCount = ({H = 2, A = 2, P = 2, Q = 5, R = 7, B = 11, T = 6, S = 8, V = 9})[tag]
+    local argCount = ({H = 2, Y = 3, A = 2, P = 2, Q = 5, R = 7, B = 11, T = 6, S = 8, V = 9})[tag]
     return tag, canonical, argCount and fields(canonical, argCount) or nil
 end
 

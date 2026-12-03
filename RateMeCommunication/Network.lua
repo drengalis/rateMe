@@ -44,6 +44,10 @@ end
 -- to a minute either way, so those players never send in step.
 local GUILD_HELLO_INTERVAL = 300
 local GUILD_HELLO_JITTER = 120 -- +/- 60 seconds
+-- Separately, every user yells a hello to nearby players on its own timer,
+-- so players outside your guild and group are found too. Nobody replies.
+local YELL_HELLO_INTERVAL = 300
+local YELL_HELLO_JITTER = 120 -- +/- 60 seconds
 local function jitter(maximum)
     -- Desynchronize simultaneous joins and lookup waves across clients.
     return math.random() * maximum
@@ -279,6 +283,26 @@ function A:ScheduleGuildHello(first)
     C_Timer.After(delay, function()
         self:GuildHello()
         self:ScheduleGuildHello()
+    end)
+end
+
+function A:YellHello()
+    if not self.myFaction then return end
+    -- Inside dungeons, raids and battlegrounds the group hello already covers
+    -- the players around you.
+    if IsInInstance then
+        local ok, inside = pcall(IsInInstance)
+        if ok and inside then return end
+    end
+    self:QueueSend(self.payload:YellHello(self.protocol, self.myFaction), "YELL")
+end
+
+function A:ScheduleYellHello(first)
+    local delay = first and jitter(YELL_HELLO_INTERVAL)
+        or YELL_HELLO_INTERVAL - YELL_HELLO_JITTER / 2 + jitter(YELL_HELLO_JITTER)
+    C_Timer.After(delay, function()
+        self:YellHello()
+        self:ScheduleYellHello()
     end)
 end
 
@@ -605,7 +629,7 @@ function A:OnMessage(prefix, message, channel, sender, logged)
     if logged then return end -- Written-comment transport is no longer used.
     if tag == "B" and not logged and (channel == "CHANNEL" or channel == "WHISPER"
         or channel == "PARTY" or channel == "RAID" or channel == "INSTANCE_CHAT" or channel == "GUILD") then
-        self:HandleRatingBroadcast(args, canonical)
+        self:HandleRatingBroadcast(args, canonical, channel)
     elseif tag == "T" and (channel == "CHANNEL" or channel == "WHISPER"
         or channel == "PARTY" or channel == "RAID" or channel == "INSTANCE_CHAT" or channel == "GUILD") then
         self:HandleReviewTags(args, canonical)
@@ -618,7 +642,7 @@ function A:OnMessage(prefix, message, channel, sender, logged)
         -- Fresh v1 discovery may be a peer that downgraded or restarted;
         -- require it to advertise higher capabilities again before upgrading.
         self.payload:ForgetPeer(canonical)
-        self:RememberPeer(canonical, "greeting")
+        self:RememberPeer(canonical, "greeting", self:PeerListForChannel(channel))
         if not recently then
             self:SetPeerHello(canonical, self:Stamp())
             -- Guild HELLOs get no reply: every user repeats one on a timer
@@ -638,6 +662,11 @@ function A:OnMessage(prefix, message, channel, sender, logged)
                 end)
             end
         end
+    elseif tag == "Y" and (channel == "YELL" or channel == "UNKNOWN")
+        and args and args[2] == self.protocol and args[3] == self.myFaction then
+        -- Nearby hello: remember the player, never reply (some clients report
+        -- YELL addon messages as "UNKNOWN"). Strangers stay rate-limited.
+        self:RememberPeer(canonical, "greeting", "nearby")
     elseif tag == "A" and channel == "WHISPER" and args and args[2] == self.protocol then
         self.payload:ForgetPeer(canonical)
         self:RememberPeer(canonical, "greeting")
@@ -712,5 +741,6 @@ function A:InitializeNetwork()
     C_Timer.NewTicker(15, function() self:PruneInbound(); self:PruneReviewTags(); self:PruneSharedLookups(); self:EnsureBroadcastChannel() end)
     C_Timer.After(3 + jitter(1.5), function() self:Discovery(); self:OnGroupRosterUpdate() end)
     self:ScheduleGuildHello(true)
+    self:ScheduleYellHello(true)
 end
 

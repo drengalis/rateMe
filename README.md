@@ -113,14 +113,14 @@ All Rate Me! windows can be moved and resized, and they remember their position 
 | `/rateme party` | Reopen the rating window for your last party |
 | `/rateme partytest` | Preview the party window with example players (nothing is saved) |
 | `/rateme minimap show` / `hide` | Show or hide the minimap button |
-| `/rateme peers` | Show how many other Rate Me! users you're connected to |
+| `/rateme peers` | Show how many other Rate Me! users you know of, in total and by where they were found (Guild, Group, Nearby, Other) |
 | `/rateme netstats` | Show communication statistics |
 | `/rateme debug` | Turn activity messages in chat on or off |
 | `/rateme help` | List the commands |
 
 ## How sharing works
 
-Rate Me! has no server. Ratings travel directly between players who have the addon, using the game's own addon messages. When you look up a player, Rate Me! asks other users it knows about, starting with your friends and guild members. They reply with the ratings they have. When you save a rating, it's announced to other users.
+Rate Me! has no server. Ratings travel directly between players who have the addon, using the game's own addon messages. Rate Me! finds other users through your guild, your group and players near you, and every few minutes lets them know you're online too. When you look up a player, it asks the users it knows about, starting with your friends and guild members. They reply with the ratings they have. When you save a rating, it's announced to other users.
 
 This means:
 

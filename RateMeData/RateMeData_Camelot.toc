@@ -2,7 +2,7 @@
 ## Title: Rate Me! Data
 ## Notes: Saves your Rate Me! ratings and settings. Required by Rate Me!.
 ## Author: Rate Me! Community
-## Version: 1.2.0
+## Version: 1.3.0
 ## IconTexture: Interface\AddOns\RateMe\Media\StarFull
 ## SavedVariables: RateMeDB
 

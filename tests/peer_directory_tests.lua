@@ -88,17 +88,42 @@ local f=boot()
 local ftrusted={}
 function f:IsTrustedPeerKey(key) return ftrusted[key]==true end
 for i=1,20 do local nm='Friend'..letters(i)..'-Realm';ftrusted[f:Key(nm)]=true;f:RememberPeer(nm) end
-for i=1,100 do f.clock=i;f:RememberPeer('Proven'..letters(i)..'-Realm','proven') end
-assert(count(f.data.peers)==120)
+for i=1,480 do f.clock=i;f:RememberPeer('Proven'..letters(i)..'-Realm','proven') end
+assert(count(f.data.peers)==500)
 f.clock=1000
 for i=1,10 do f:RememberPeer('Alt'..letters(i)..'-Realm','greeting') end
-assert(count(f.data.peers)==120)
+assert(count(f.data.peers)==500)
 for k in pairs(f.data.peers) do assert(not k:find('^alt'),'a newcomer cannot push out a better peer') end
 f:RememberPeer('Newproof-Realm','proven')
-assert(f.data.peers['newproof-realm'] and count(f.data.peers)==120,'a proven peer replaces the oldest proven one')
+assert(f.data.peers['newproof-realm'] and count(f.data.peers)==500,'a proven peer replaces the oldest proven one')
 assert(f.data.peers['provenaa-realm']==nil,'oldest proven peer dropped')
 for i=1,20 do assert(f.data.peers['friend'..letters(i)..'-realm'],'friends/guild are never dropped') end
 print('PASS: full list drops worst tier first; friends/guild never dropped')
+
+-- Separate peer lists: a full Other list never pushes out guild, group or
+-- nearby peers, and the guild list has no limit.
+RateMeDB=nil
+local l=boot()
+for i=1,500 do l.clock=i;l:RememberPeer('Other'..letters(i)..'-Realm','proven') end
+l.clock=600
+l:OnMessage('RATEME','H|1','GUILD','Guildie-Realm',false)
+l:OnMessage('RATEME','H|1','PARTY','Partner-Realm',false)
+l:OnMessage('RATEME','Y|1|Alliance','YELL','Nearby-Realm',false)
+l:OnMessage('RATEME','Y|1|Horde','YELL','Enemy-Realm',false)
+assert(l.data.peers['guildie-realm'].lists.guild,'guild hello goes in the Guild list')
+assert(l.data.peers['partner-realm'].lists.group,'party hello goes in the Group list')
+assert(l.data.peers['nearby-realm'].lists.nearby,'yell hello goes in the Nearby list')
+assert(l.data.peers['enemy-realm']==nil,'other-faction yells are ignored')
+l.clock=700
+l:RememberPeer('Late-Realm','proven')
+assert(l.data.peers['late-realm'] and l.data.peers['otheraa-realm']==nil,'a full Other list drops its own oldest member')
+assert(l.data.peers['guildie-realm'] and l.data.peers['partner-realm'] and l.data.peers['nearby-realm'],
+ 'other lists are untouched')
+local lc=l:PeerListCounts()
+assert(lc.other==500 and lc.guild==1 and lc.group==1 and lc.nearby==1)
+for i=1,600 do l:RememberPeer('Member'..letters(i)..'-Realm',nil,'guild') end
+assert(l:PeerListCounts().guild==601,'the guild list has no limit')
+print('PASS: separate peer lists with their own limits; guild unlimited; yells by faction')
 
 -- Friends and guild members are read from the game's own lists.
 _G.unpack=table.unpack or unpack
@@ -120,3 +145,12 @@ local summary=g:PeerSummaryText()
 assert(summary:find('4 known peers: 2 friends/guild, 1 proven, 1 new',1,true),summary)
 assert(summary:find('Friends/guild: Officer Realm, Pal Realm.',1,true),summary)
 print('PASS: friends and guild members recognised; /rateme peers shows the tiers')
+-- The Guild list is cleared each time saved data loads; other lists stay.
+g:RememberPeer('Onlyguild-Realm',nil,'guild')
+g:RememberPeer('Alsonear-Realm',nil,'guild');g:RememberPeer('Alsonear-Realm',nil,'nearby')
+local h=boot()
+assert(h.data.peers['onlyguild-realm']==nil,'a guild-only peer starts the session unknown')
+assert(h.data.peers['alsonear-realm'] and not h.data.peers['alsonear-realm'].lists.guild
+ and h.data.peers['alsonear-realm'].lists.nearby,'other lists survive the reset')
+assert(h:PeerListCounts().guild==0)
+print('PASS: Guild list resets on load; other lists are kept')

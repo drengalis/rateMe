@@ -93,12 +93,38 @@ function Store:Open(protocol, now, recentLimit)
             if next(item.votes) == nil then db.community[guid] = nil end
         end
     end
-    local cutoff = (now or 0) - 7 * 86400
+    -- Peers never expire by age; each list's limit decides who is dropped.
+    -- Only damaged entries are removed here.
     for key, peer in pairs(db.peers) do
-        if type(peer) ~= "table" or type(peer.seen) ~= "number" or peer.seen < cutoff then
+        if type(peer) ~= "table" or type(peer.seen) ~= "number" then
             db.peers[key] = nil
         end
     end
-    pruneOldest(db.peers, 120, function(peer) return tonumber(peer.seen) or 0 end)
+    -- Each peer list keeps its own limit (see Peers.lua); peers saved before
+    -- lists existed go in "other". Trust tiers are not known yet at load, so
+    -- each list over its limit drops the members heard from longest ago.
+    -- The Guild list starts empty each session: guildmates repeat a guild
+    -- hello every few minutes, so it refills with who is in the guild now.
+    for key, peer in pairs(db.peers) do
+        if type(peer.lists) ~= "table" or next(peer.lists) == nil then peer.lists = {other = peer.seen} end
+        peer.lists.guild = nil
+        if next(peer.lists) == nil then db.peers[key] = nil end
+    end
+    for list, limit in pairs(Store.PEER_LIST_LIMITS or {}) do
+        local members = {}
+        for key, peer in pairs(db.peers) do
+            if peer.lists[list] then members[key] = tonumber(peer.lists[list]) or 0 end
+        end
+        local before = {}
+        for key in pairs(members) do before[key] = true end
+        pruneOldest(members, limit, function(stamp) return stamp end)
+        for key in pairs(before) do
+            if members[key] == nil then
+                local peer = db.peers[key]
+                peer.lists[list] = nil
+                if next(peer.lists) == nil then db.peers[key] = nil end
+            end
+        end
+    end
     return db
 end

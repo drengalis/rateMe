@@ -84,7 +84,7 @@ function A:BroadcastOwnRating(record)
     return sent
 end
 
-function A:HandleRatingBroadcast(args, sender)
+function A:HandleRatingBroadcast(args, sender, channel)
     if self.db.settings.receiveRatingBroadcasts == false then return end
     local target, reviewer, vote = self.payload:BroadcastFields(args)
     if not target or self:Key(reviewer) ~= self:Key(sender) or not self:ValidateStoredTarget(target) then
@@ -101,7 +101,7 @@ function A:HandleRatingBroadcast(args, sender)
     if not self:SaveCommunityRating(target, key, vote) then return end
     self:ApplyPendingReviewTags(target.guid, key, vote)
     -- An announcement proves nothing about answering lookups: newcomer tier.
-    self:RememberPeer(sender, "greeting")
+    self:RememberPeer(sender, "greeting", self:PeerListForChannel(channel))
     -- Announcements are saved, but never added to Recent Lookups: that list is
     -- only for players this player looked up or rated.
     local cache = self.runtime.cache[target.guid] or {votes={}}
